@@ -229,7 +229,7 @@ def extract_netcdf(lat0, lon0, lat1, lon1, depth0, depth1, dataset, date0, date1
     print(ds)
     # check size
     if(ds.nbytes>300e6):  # 300 MB
-        return ["error","The extracted file is too big, please reduce the request"]
+        return ["error"," The extracted file is too big, please reduce the request "]
     else:
         ds.to_netcdf(extracted_filename)    # DRY
         # return a message and the filename

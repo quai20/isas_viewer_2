@@ -15,21 +15,21 @@ var prefill = 0;
 const regions = [[-180, 180, -90, 90], [-80, 0, 10, 70], [-70, 25, -60, 15], [25, 140, -60, 25], [120, 255, 10, 65], [120, 288, -55, 10]]
 
 // Get user selection
-var dst = parseInt(document.getElementById('dataset').value);
-var variable = parseInt(document.getElementById('variable').value);
-var level = parseInt(document.getElementById('depth').value);
-var req_time = parseInt(document.getElementById('daterange').value);
-var lowval = parseFloat(document.getElementById('lowval').value);
-var highval = parseFloat(document.getElementById('highval').value);
-var clim = parseInt(document.getElementById('climatology').value);
+dst = parseInt(document.getElementById('dataset').value);
+variable = parseInt(document.getElementById('variable').value);
+level = parseInt(document.getElementById('depth').value);
+req_time = parseInt(document.getElementById('daterange').value);
+lowval = parseFloat(document.getElementById('lowval').value);
+highval = parseFloat(document.getElementById('highval').value);
+clim = parseInt(document.getElementById('climatology').value);
 
 //init user selection dict
 user_selection = {
   'dataset': dataset_config[dst]['name'], 'variable': dataset_config[dst]['vars'][variable], 'depth': dataset_config[dst]['levels'][level],
   'time': dataset_config[dst]['daterange'][req_time], 'lowval': lowval, 'highval': highval, 'climatology': dataset_config[clim]['name']
 };
-//TEST STORE VAR
-// var datae;
+//GLOBAL var
+ var lastwindow = null;
 
 // this function is called by the UPDATE button
 function updateMap() {
@@ -442,7 +442,7 @@ function prefill_snapshot() {
   prefill = prefill < regions.length - 1 ? prefill + 1 : 0;
 }
 
-function gen_extraction() {
+function gen_extraction() {  
   //get inputs
   var lat0 = parseFloat(document.getElementById('ex_la0').value);
   var lon0 = parseFloat(document.getElementById('ex_lo0').value);
@@ -482,25 +482,66 @@ function gen_extraction() {
   else { //crossing meridian
     var rectangle = L.rectangle([[lat0, lon0], [lat1, lon1 + 360]], { color: 'Red', weight: 1 }).addTo(window[oneshotname]);
     map.panTo([(lat0 + lat1) / 2, (lon0 + lon1 + 360) / 2]);
-  }  
+  }
 
-  //SET WINDOW CONTENT
-  winc_list[oneshotname].content("<div id='img_div'><center><div class=\"lds-dual-ring\"></div></center></div>");
   //SET WINDOW TITLE
   winc_list[oneshotname].title("<a style=\"font-size:20px; font-weight:bold;\">User extraction</a>");
 
+  //SET WINDOW CONTENT WITH A RECAP OF THE REQUEST
+  var recap = "<ul style=\"list-style-type:circle; padding-left: 20px; padding-right: 20px;\"><li><b>Dataset : </b> " + dataset_config[dst]['name'] + "</li>" +
+    "<li><b>Latitude :</b> " + lat0.toFixed(2) + " to " + lat1.toFixed(2) + "</li>" +
+    "<li><b>Longitude :</b> " + lon0.toFixed(2) + " to " + lon1.toFixed(2) + "</li>" +
+    "<li><b>Depth :</b> " + depth0.toFixed(1) + " to " + depth1.toFixed(1) + "</li>" +
+    "<li><b>Date min:</b> " + dataset_config[dst]['daterange'][date0].substring(0, 10) + "</li>" +
+    "<li><b>Date max:</b> " + dataset_config[dst]['daterange'][date1].substring(0, 10) + "</li>" +
+    "</ul>";
+
+  var dl_button = "<center><input type=\"button\" id=\"extr_button_\" onclick=\"dl_extr()\" value=\"Download\" style=\"width:200px; margin-top: 10px; margin-bottom: 10px;\" /></center>";
+
+  winc_list[oneshotname].content(recap + dl_button);
+
   //show
   winc_list[oneshotname].show();
+  // console.log(oneshotname);
+  lastwindow = oneshotname;
 
-  //AJAX CALL TO GENERATE EXTRACTION FILE & REPORT
-  var dst = parseInt(document.getElementById('dataset').value);  
+}
 
+function dl_extr() {  
+
+  // Get dataset selection
+  dst = parseInt(document.getElementById('dataset').value);
+  
+  //get inputs
+  var lat0 = parseFloat(document.getElementById('ex_la0').value);
+  var lon0 = parseFloat(document.getElementById('ex_lo0').value);
+  var lat1 = parseFloat(document.getElementById('ex_la1').value);
+  var lon1 = parseFloat(document.getElementById('ex_lo1').value);
+  var depth0 = parseFloat(document.getElementById('ex_de0').value);
+  var depth1 = parseFloat(document.getElementById('ex_de1').value);
+  var date0 = parseInt(document.getElementById('ex_date1').value);
+  var date1 = parseInt(document.getElementById('ex_date2').value);  
+
+  //SET WINDOW CONTENT WITH A RECAP OF THE REQUEST
+  var recap = "<ul style=\"list-style-type:circle; padding-left: 20px; padding-right: 20px;\"><li><b>Dataset : </b> " + dataset_config[dst]['name'] + "</li>" +
+    "<li><b>Latitude :</b> " + lat0.toFixed(2) + " to " + lat1.toFixed(2) + "</li>" +
+    "<li><b>Longitude :</b> " + lon0.toFixed(2) + " to " + lon1.toFixed(2) + "</li>" +
+    "<li><b>Depth :</b> " + depth0.toFixed(2) + " to " + depth1.toFixed(2) + "</li>" +
+    "<li><b>Date min:</b> " + dataset_config[dst]['daterange'][date0] + "</li>" +
+    "<li><b>Date max:</b> " + dataset_config[dst]['daterange'][date1] + "</li>" +
+    "</ul>";
+
+  var loader = "<div id='img_div'><center><div class=\"lds-dual-ring\"></div></center></div>";
+  winc_list[lastwindow].content(recap + loader);
+
+  // AJAX CALL TO GENERATE EXTRACTION FILE & REPORT
+  
   reqstring = 'lat0=' + lat0.toString() + '&lon0=' + lon0.toString() +
     '&lat1=' + lat1.toString() + '&lon1=' + lon1.toString() +
     '&dep0=' + depth0.toString() + '&dep1=' + depth1.toString() +
-    '&dataset=' + user_selection['dataset'] + 
-    '&date0=' + dataset_config[dst]['daterange'][date0] + 
-    '&date1=' + dataset_config[dst]['daterange'][date1] ;
+    '&dataset=' + user_selection['dataset'] +
+    '&date0=' + dataset_config[dst]['daterange'][date0] +
+    '&date1=' + dataset_config[dst]['daterange'][date1];
 
   //FLASK REQUEST
   $.ajax({
@@ -511,17 +552,21 @@ function gen_extraction() {
     success: function (data) {
       dataarray = JSON.parse(data)
       if (dataarray[0] == 'error') {
-        winc_list[oneshotname].content("<div id='img_div'><center><p>" + dataarray[1] + "</p></center></div>");
+        mess = "<div id='img_div'><center><p>" + dataarray[1] + "</p></center></div>"
+        winc_list[lastwindow].content(recap + mess);
       }
       else if (dataarray[0] == 'cached') {
-        winc_list[oneshotname].content("<div id='img_div'><center><p>File is already cached</p><a href=\"" + dataarray[1] + "\" download>Download</a></center></div>");
+        mess = "<div id='img_div'><center><p>File is already cached</p><a href=\"" + dataarray[1] + "\" download>Download</a></center></div>"
+        winc_list[lastwindow].content(recap + mess);
       }
       else {
-        winc_list[oneshotname].content("<div id='img_div'><center><p>Extraction file is ready</p><a href=\"" + dataarray[1] + "\" download>Download</a></center></div>");
-      }      
+        mess = "<div id='img_div'><center><p>Extraction file is ready</p><a href=\"" + dataarray[1] + "\" download>Download</a></center></div>"
+        winc_list[lastwindow].content(recap + mess);
+      }
     }
-  });  
-}
+  });
+
+};
 
 function gen_img(clicked) {
 

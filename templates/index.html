@@ -267,8 +267,17 @@
     </div>
 
     <script>
+        //global variables
         var user_selection;
         var dataset_config;
+        var dst;
+        var variable;
+        var level;
+        var req_time;
+        var lowval;
+        var highval;
+        var clim;
+           
         $.getJSON("{{ url_for('static', filename='dataset.json')}}", function (data) {
             dataset_config = data;
             //load main js leaflet stuff 
@@ -371,13 +380,13 @@
 
         function updateUserSelection() {
             // Get user selection
-            var dst = parseInt(document.getElementById('dataset').value);
-            var variable = parseInt(document.getElementById('variable').value);
-            var level = parseInt(document.getElementById('depth').value);
-            var req_time = parseInt(document.getElementById('daterange').value);
-            var lowval = parseFloat(document.getElementById('lowval').value);
-            var highval = parseFloat(document.getElementById('highval').value);
-            var clim = parseInt(document.getElementById('climatology').value);
+            dst = parseInt(document.getElementById('dataset').value);
+            variable = parseInt(document.getElementById('variable').value);
+            level = parseInt(document.getElementById('depth').value);
+            req_time = parseInt(document.getElementById('daterange').value);
+            lowval = parseFloat(document.getElementById('lowval').value);
+            highval = parseFloat(document.getElementById('highval').value);
+            clim = parseInt(document.getElementById('climatology').value);
             user_selection = {
                 'dataset': dataset_config[dst]['name'], 'variable': dataset_config[dst]['vars'][variable], 'depth': dataset_config[dst]['levels'][level],
                 'time': dataset_config[dst]['daterange'][req_time], 'lowval': lowval, 'highval': highval, 'climatology': dataset_config[clim]['name']
