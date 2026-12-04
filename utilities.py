@@ -149,8 +149,7 @@ def open_dap_ds(ix,decode_times=True,conf={}):
                  )                        
         # Load xarray dataset
         # with the variable option
-        if ('variable' in conf):
-            ds = cm.open_dataset(
+        ds = cm.open_dataset(
                 dataset_id = dataset_config[ix]['dataset-id'], 
                 minimum_longitude = conf['lon_min'],
                 maximum_longitude = conf['lon_max'],
@@ -161,19 +160,7 @@ def open_dap_ds(ix,decode_times=True,conf={}):
                 variables = [conf['variable']],
                 minimum_depth = conf['depth_min'] if ('depth_min' in conf) else 0,
                 maximum_depth = conf['depth_max'] if ('depth_max' in conf) else 5000
-            )
-        else:
-            ds = cm.open_dataset(
-                dataset_id = dataset_config[ix]['dataset-id'], 
-                minimum_longitude = conf['lon_min'],
-                maximum_longitude = conf['lon_max'],
-                minimum_latitude = conf['lat_min'],
-                maximum_latitude = conf['lat_max'],
-                start_datetime = conf['date0'] if ('date0' in conf) else '2000-01-01',
-                end_datetime = conf['date1'] if ('date1' in conf) else '2100-01-01',
-                minimum_depth = conf['depth_min'] if ('depth_min' in conf) else 0,
-                maximum_depth = conf['depth_max'] if ('depth_max' in conf) else 5000
-                )            
+            )                
     else: #for classic opendap, no need to reducte ds
         ds = xr.open_dataset(dataset_config[ix]['opendap'],decode_times=decode_times)
     return ds
@@ -223,9 +210,10 @@ def extract_netcdf(lat0, lon0, lat1, lon1, depth0, depth1, dataset, date0, date1
     ix = [dataset==dataset_config[i]['name'] for i in range(len(dataset_config))]
     ix = np.argmax(ix)           
     
-    conf={'lat_min':lat0,'lat_max':lat1,'lon_min':lon0,'lon_max':lon1,'depth_min':depth0,'depth_max':depth1, 'date0':date0[:10], 'date1':date1[:10]}
+    conf={'lat_min':lat0,'lat_max':lat1,'lon_min':lon0,'lon_max':lon1,'depth_min':depth0,
+          'depth_max':depth1, 'date0':date0[:10], 'date1':date1[:10], 'variable':['TEMP','PSAL']}
     ds = open_dap_ds(ix,decode_times=True, conf=conf)
-    ds = ds.sel(latitude=slice(lat0,lat1),longitude=slice(lon0,lon1),depth=slice(depth0,depth1),time=slice(np.datetime64(date0),np.datetime64(date1)))
+    ds = ds[conf['variable']].sel(latitude=slice(lat0,lat1),longitude=slice(lon0,lon1),depth=slice(depth0,depth1),time=slice(np.datetime64(date0),np.datetime64(date1)))
     print(ds)
     # check size
     if(ds.nbytes>300e6):  # 300 MB
