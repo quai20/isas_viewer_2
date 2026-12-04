@@ -18,21 +18,41 @@ app = Flask(__name__,
 def init_webpage():
     """landing page routing function
 
-    Clear the image cache & clear the nc cache when it's over 200Mb
+    Clear the image cache & clear the nc cache when it's over 20Mb for images and 300Mb for netcdf files.
     Render the index.html template
     """        
     # Clean img dir if it's too big
-    if (sum(os.path.getsize(f) for f in glob.glob('static/img/*.png'))/1e6 > 200):
+    if (sum(os.path.getsize(f) for f in glob.glob('static/img/*.png'))/1e6 > 20):
         files_tbrm = glob.glob('static/img/*.png')
         for f in files_tbrm:
             os.remove(f)
     # Clean netcdf cache dir if dir too big
-    if (sum(os.path.getsize(f) for f in glob.glob('static/nc_cache/*.nc'))/1e6 > 200):
+    if (sum(os.path.getsize(f) for f in glob.glob('static/nc_cache/*.nc'))/1e6 > 300):
         files_tbrn = glob.glob('static/nc_cache/*.nc')
         for f in files_tbrn:
             os.remove(f)
     # Render index
     return render_template('index.html')
+
+@app.route(f"{sub_uri}/get_extr", methods=['POST', 'GET'])
+def gen_extraction_route():
+    """routing function to generate a netcdf extraction
+
+    Returns:
+        json: path to generated file
+    """
+    lat0 = float(request.args.get('lat0'))
+    lon0 = float(request.args.get('lon0'))
+    lat1 = float(request.args.get('lat1'))
+    lon1 = float(request.args.get('lon1'))
+    depth0 = float(request.args.get('dep0'))
+    depth1 = float(request.args.get('dep1'))
+    dataset = request.args.get('dataset')
+    date0 = request.args.get('date0')
+    date1 = request.args.get('date1')
+    #print(f"Extraction request: {lat0}, {lon0}, {lat1}, {lon1}, {depth0}, {depth1}, {dataset}, {date0}, {date1}")
+    extracted_path = extract_netcdf(lat0, lon0, lat1, lon1, depth0, depth1, dataset, date0, date1)
+    return json.dumps(extracted_path)
 
 
 @app.route(f"{sub_uri}/get_img", methods=['POST', 'GET'])
@@ -40,7 +60,7 @@ def gen_img_route():
     """routing function to generate an image
 
     Returns:
-        json: path to generated img
+        json: path to generated img and generated netcdf
     """
     lat0 = float(request.args.get('lat0'))
     lon0 = float(request.args.get('lon0'))
